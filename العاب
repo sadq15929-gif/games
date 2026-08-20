@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>GameZone</title>
+
+<style>
+*{
+box-sizing:border-box;
+-webkit-tap-highlight-color:transparent
+}
+
+body{
+margin:0;
+font-family:Arial,sans-serif;
+background:#080b14;
+color:#fff
+}
+
+header{
+position:sticky;
+top:0;
+z-index:10;
+padding:18px;
+background:rgba(8,11,20,.92);
+backdrop-filter:blur(15px);
+border-bottom:1px solid #20263a
+}
+
+.logo{
+font-size:26px;
+font-weight:900
+}
+
+.logo span{
+color:#6c8cff
+}
+
+.search{
+margin-top:15px;
+display:flex;
+gap:8px
+}
+
+.search input{
+flex:1;
+padding:14px;
+border-radius:14px;
+border:1px solid #303850;
+background:#121725;
+color:white;
+font-size:16px;
+outline:none
+}
+
+.container{
+max-width:1100px;
+margin:auto;
+padding:18px
+}
+
+.hero{
+padding:25px;
+border-radius:25px;
+background:linear-gradient(135deg,#171e38,#101525);
+border:1px solid #29314a;
+margin-bottom:20px
+}
+
+.hero h1{
+margin:0 0 8px;
+font-size:32px
+}
+
+.hero p{
+color:#aab3ca
+}
+
+.categories{
+display:flex;
+gap:8px;
+overflow-x:auto;
+padding:5px 0 18px
+}
+
+.categories button{
+white-space:nowrap;
+border:1px solid #303850;
+background:#121725;
+color:white;
+padding:11px 16px;
+border-radius:30px
+}
+
+.categories button.active{
+background:#5875ff;
+border-color:#5875ff
+}
+
+.games{
+display:grid;
+grid-template-columns:repeat(2,1fr);
+gap:12px
+}
+
+.game{
+padding:18px;
+border-radius:20px;
+background:#111624;
+border:1px solid #252c41;
+cursor:pointer;
+transition:.18s
+}
+
+.game:active{
+transform:scale(.96)
+}
+
+.icon{
+font-size:42px
+}
+
+.game h3{
+margin:10px 0 5px
+}
+
+.game p{
+margin:0;
+font-size:13px;
+color:#8f9ab4
+}
+
+.badge{
+display:inline-block;
+margin-top:10px;
+font-size:11px;
+padding:5px 8px;
+border-radius:8px;
+background:#1d2640;
+color:#aebcff
+}
+
+#gameScreen{
+display:none
+}
+
+.panel{
+background:#111624;
+border:1px solid #252c41;
+border-radius:24px;
+padding:22px;
+text-align:center
+}
+
+.back{
+border:0;
+background:#252d43;
+color:white;
+padding:11px 18px;
+border-radius:12px;
+margin-bottom:15px
+}
+
+.gameArea{
+min-height:300px;
+display:flex;
+flex-direction:column;
+justify-content:center;
+align-items:center
+}
+
+.big{
+font-size:55px;
+margin:15px
+}
+
+.mainBtn{
+border:0;
+background:#5875ff;
+color:white;
+padding:14px 25px;
+border-radius:14px;
+font-size:17px
+}
+
+.choice{
+font-size:38px;
+padding:15px;
+margin:5px;
+border:1px solid #303850;
+background:#171e30;
+border-radius:15px
+}
+
+.target{
+width:90px;
+height:90px;
+border-radius:50%;
+background:#ff4964;
+position:relative;
+cursor:pointer
+}
+
+.score{
+font-size:22px;
+margin:15px
+}
+
+footer{
+text-align:center;
+padding:30px;
+color:#69738c
+}
+
+@media(min-width:700px){
+.games{
+grid-template-columns:repeat(4,1fr)
+}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+
+<div class="logo">
+🎮 <span>Game</span>Zone
+</div>
+
+<div class="search">
+<input
+id="search"
+placeholder="🔎 ابحث عن لعبة..."
+oninput="renderGames()">
+</div>
+
+</header>
+
+<main class="container">
+
+<section id="home">
+
+<div class="hero">
+
+<h1>🎮 عالم الألعاب</h1>
+
+<p>
+أكثر من 100 لعبة مصغرة تعمل مباشرة من المتصفح.
+</p>
+
+</div>
+
+<div class="categories">
+
+<button class="active"
+onclick="setCategory('الكل',this)">
+الكل
+</button>
+
+<button onclick="setCategory('سرعة',this)">
+⚡ سرعة
+</button>
+
+<button onclick="setCategory('ذكاء',this)">
+🧠 ذكاء
+</button>
+
+<button onclick="setCategory('أكشن',this)">
+🔥 أكشن
+</button>
+
+<button onclick="setCategory('رياضة',this)">
+🏀 رياضة
+</button>
+
+<button onclick="setCategory('كلاسيكية',this)">
+🕹️ كلاسيكية
+</button>
+
+</div>
+
+<div id="games" class="games"></div>
+
+</section>
+
+<section id="gameScreen">
+
+<button class="back" onclick="closeGame()">
+⬅ رجوع
+</button>
+
+<div class="panel">
+
+<h2 id="gameTitle"></h2>
+
+<p id="gameDescription"></p>
+
+<div id="gameArea" class="gameArea"></div>
+
+</div>
+
+</section>
+
+</main>
+
+<footer>
+GameZone © 2026
+</footer>
+
+<script>
+
+let category="الكل";
+let currentGame=null;
+
+const icons=[
+"🎯","⚡","🧠","🎲","🏀","⚽","🚀","🐍",
+"🧩","🚗","🥊","👾","🛸","🏓","🎯","🔥",
+"💎","🧊","🪐","👻"
+];
+
+const categories=[
+"سرعة","ذكاء","أكشن","رياضة","كلاسيكية"
+];
+
+let games=[];
+
+for(let i=1;i<=120;i++){
+
+let type=categories[(i-1)%categories.length];
+
+games.push({
+id:i,
+name:`لعبة ${i}`,
+description:`تحدي ${type} رقم ${i}`,
+category:type,
+icon:icons[(i-1)%icons.length]
+});
+
+}
+
+function renderGames(){
+
+const box=document.getElementById("games");
+
+const search=
+document.getElementById("search").value
+.toLowerCase();
+
+box.innerHTML="";
+
+games
+.filter(g=>
+(category==="الكل" || g.category===category) &&
+g.name.toLowerCase().includes(search)
+)
+.forEach(g=>{
+
+const div=document.createElement("div");
+
+div.className="game";
+
+div.innerHTML=`
+
+<div class="icon">${g.icon}</div>
+
+<h3>${g.name}</h3>
+
+<p>${g.description}</p>
+
+<span class="badge">${g.category}</span>
+
+`;
+
+div.onclick=()=>openGame(g);
+
+box.appendChild(div);
+
+});
+
+}
+
+function setCategory(cat,button){
+
+category=cat;
+
+document.querySelectorAll(".categories button")
+.forEach(b=>b.classList.remove("active"));
+
+button.classList.add("active");
+
+renderGames();
+
+}
+
+function openGame(game){
+
+currentGame=game;
+
+document.getElementById("home")
+.style.display="none";
+
+document.getElementById("gameScreen")
+.style.display="block";
+
+document.getElementById("gameTitle")
+.textContent=
+`${game.icon} ${game.name}`;
+
+document.getElementById("gameDescription")
+.textContent=
+game.description;
+
+createMiniGame(game);
+
+window.scrollTo(0,0);
+
+}
+
+function closeGame(){
+
+document.getElementById("gameScreen")
+.style.display="none";
+
+document.getElementById("home")
+.style.display="block";
+
+}
+
+function createMiniGame(game){
+
+const area=
+document.getElementById("gameArea");
+
+area.innerHTML="";
+
+const mode=game.id%6;
+
+if(mode===0) clickGame(area);
+else if(mode===1) reactionGame(area);
+else if(mode===2) guessGame(area);
+else if(mode===3) mathGame(area);
+else if(mode===4) rpsGame(area);
+else memoryGame(area);
+
+}
+
+/* لعبة النقر */
+
+function clickGame(area){
+
+let score=0;
+
+area.innerHTML=`
+
+<div class="big">⚡</div>
+
+<div class="score">
+النقاط: <span id="s">0</span>
+</div>
+
+<button class="mainBtn">
+اضغط بسرعة!
+</button>
+
+`;
+
+const btn=area.querySelector("button");
+
+btn.onclick=()=>{
+
+score++;
+
+area.querySelector("#s").textContent=score;
+
+};
+
+}
+
+/* سرعة الاستجابة */
+
+function reactionGame(area){
+
+area.innerHTML=`
+
+<p>
+انتظر حتى يتحول الزر إلى أخضر ثم اضغط.
+</p>
+
+<button class="mainBtn">
+انتظر...
+</button>
+
+<p id="result"></p>
+
+`;
+
+const btn=area.querySelector("button");
+
+let start=0;
+let ready=false;
+
+let delay=
+1000+Math.random()*3000;
+
+setTimeout(()=>{
+
+ready=true;
+
+btn.textContent="اضغط الآن!";
+
+btn.style.background="#21c77a";
+
+start=performance.now();
+
+},delay);
+
+btn.onclick=()=>{
+
+if(!ready){
+
+area.querySelector("#result")
+.textContent="❌ ضغطت مبكراً!";
+
+return;
+
+}
+
+let time=
+Math.round(performance.now()-start);
+
+area.querySelector("#result")
+.textContent=
+`⚡ زمن استجابتك: ${time}ms`;
+
+};
+
+}
+
+/* تخمين */
+
+function guessGame(area){
+
+let number=
+Math.floor(Math.random()*100)+1;
+
+area.innerHTML=`
+
+<p>خمن الرقم بين 1 و100</p>
+
+<input id="guess"
+type="number"
+style="
+padding:13px;
+border-radius:12px;
+background:#080b14;
+color:white;
+border:1px solid #303850;
+">
+
+<br><br>
+
+<button class="mainBtn">
+تخمين
+</button>
+
+<p id="answer"></p>
+
+`;
+
+area.querySelector("button").onclick=()=>{
+
+let n=
+Number(area.querySelector("#guess").value);
+
+let out=
+area.querySelector("#answer");
+
+if(n===number){
+
+out.textContent="🎉 صحيح!";
+
+}else if(n<number){
+
+out.textContent="⬆ الرقم أكبر";
+
+}else{
+
+out.textContent="⬇ الرقم أصغر";
+
+}
+
+};
+
+}
+
+/* الرياضيات */
+
+function mathGame(area){
+
+let a=
+Math.floor(Math.random()*20)+1;
+
+let b=
+Math.floor(Math.random()*20)+1;
+
+let answer=a+b;
+
+area.innerHTML=`
+
+<div class="big">
+${a} + ${b} = ?
+</div>
+
+<input id="math"
+type="number"
+style="
+padding:13px;
+border-radius:12px;
+background:#080b14;
+color:white;
+border:1px solid #303850;
+">
+
+<br><br>
+
+<button class="mainBtn">
+تحقق
+</button>
+
+<p id="mathResult"></p>
+
+`;
+
+area.querySelector("button").onclick=()=>{
+
+let n=
+Number(area.querySelector("#math").value);
+
+area.querySelector("#mathResult")
+.textContent=
+n===answer
+?"🎉 إجابة صحيحة!"
+:"❌ حاول مرة أخرى";
+
+};
+
+}
+
+/* حجر ورقة مقص */
+
+function rpsGame(area){
+
+area.innerHTML=`
+
+<div>
+
+<button class="choice">✊</button>
+
+<button class="choice">📄</button>
+
+<button class="choice">✂️</button>
+
+</div>
+
+<p id="r"></p>
+
+`;
+
+const choices=["✊","📄","✂️"];
+
+area.querySelectorAll(".choice")
+.forEach((button,index)=>{
+
+button.onclick=()=>{
+
+let computer=
+choices[Math.floor(Math.random()*3)];
+
+let player=
+choices[index];
+
+let result="";
+
+if(player===computer){
+
+result="تعادل 🤝";
+
+}else if(
+
+(player==="✊"&&computer==="✂️")||
+(player==="📄"&&computer==="✊")||
+(player==="✂️"&&computer==="📄")
+
+){
+
+result="فزت 🎉";
+
+}else{
+
+result="خسرت 😈";
+
+}
+
+area.querySelector("#r")
+.textContent=
+`أنت ${player} | الكمبيوتر ${computer} | ${result}`;
+
+};
+
+});
+
+}
+
+/* الذاكرة */
+
+function memoryGame(area){
+
+let symbols=["🍎","🍌","🍇","🍉"];
+
+let cards=[...symbols,...symbols]
+.sort(()=>Math.random()-.5);
+
+area.innerHTML=`
+
+<div id="memory"
+style="
+display:grid;
+grid-template-columns:repeat(4,60px);
+gap:8px;
+justify-content:center;
+">
+</div>
+
+<p id="memoryResult">
+اعثر على الأزواج
+</p>
+
+`;
+
+const board=
+area.querySelector("#memory");
+
+let first=null;
+let lock=false;
+let matched=0;
+
+cards.forEach(symbol=>{
+
+let card=document.createElement("button");
+
+card.textContent="❓";
+
+card.style.cssText=`
+width:60px;
+height:60px;
+font-size:25px;
+padding:0;
+`;
+
+card.onclick=()=>{
+
+if(lock || card===first)return;
+
+card.textContent=symbol;
+
+if(!first){
+
+first=card;
+
+}else{
+
+if(first.textContent===card.textContent){
+
+matched++;
+
+first.disabled=true;
+card.disabled=true;
+
+first=null;
+
+if(matched===symbols.length){
+
+area.querySelector("#memoryResult")
+.textContent="🏆 فزت!";
+
+}
+
+}else{
+
+lock=true;
+
+setTimeout(()=>{
+
+first.textContent="❓";
+card.textContent="❓";
+
+first=null;
+lock=false;
+
+},700);
+
+}
+
+}
+
+};
+
+board.appendChild(card);
+
+});
+
+}
+
+renderGames();
+
+</script>
+
+</body>
+</html>
